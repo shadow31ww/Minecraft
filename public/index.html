@@ -160,10 +160,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 #gb{right:calc(max(18px,env(safe-area-inset-right)) + 98px);bottom:calc(96px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;pointer-events:auto;touch-action:none;background:var(--p);border:1px solid var(--l);font-weight:700;font-size:13px;line-height:1.1}
 @media (orientation:portrait) and (max-width:700px){#hot .off{right:62px;bottom:calc(100% + 6px);width:40px;height:40px}#gb{bottom:calc(var(--sz) + 86px + env(safe-area-inset-bottom))}}
 .ne{color:#ff8a80;font-weight:700;min-height:1.2em;margin:0}#nb{z-index:4}
+#jbossui{position:fixed;z-index:6;top:calc(94px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(390px,82vw);padding:8px 12px;background:rgba(8,13,16,.82);border:1px solid rgba(130,205,105,.6);border-radius:8px;box-shadow:0 3px 18px #0009;text-align:center;pointer-events:none}
+#jbossui strong{display:block;color:#d7f2c1;font-size:14px;letter-spacing:1.4px;text-shadow:2px 2px #17200f}
+#jbossui small{display:block;margin-top:4px;color:#d0d8c9;font-size:11px}
+#jbhp{height:12px;margin-top:6px;border:2px solid #241e17;border-radius:4px;background:#242424;overflow:hidden}
+#jbhpfill{display:block;width:100%;height:100%;background:linear-gradient(90deg,#7c1717,#e63a23,#f6a044);transition:width .12s linear}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="hud" id="cross"></div>
 <div class="hud" id="top">🧱 Bloquelandia · <span id="clk">Día</span></div>
+<div id="jbossui" hidden><strong>🌿 GUARDIÁN DE LA JUNGLA</strong><div id="jbhp"><i id="jbhpfill"></i></div><small id="jbhptxt">200 / 200</small></div>
 <div id="hurtfx" aria-hidden="true"></div><canvas id="flamefx" width="64" height="36" style="position:fixed;left:0;bottom:0;width:100%;height:62%;pointer-events:none;image-rendering:pixelated;display:none"></canvas><div id="lavafx" style="position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(ellipse at center,rgba(255,120,20,.8),rgba(190,45,5,.94))"></div><div class="hud" id="vitals" hidden><div class="vrow" id="armbar" hidden></div><div class="vrow" id="hearts"></div><div class="vrow" id="foodbar"></div></div>
 <div class="hud" id="bar"><button class="btn" id="bm" aria-label="Menú">☰</button><button class="btn pri" id="bc">🛠 Crear</button></div>
 <div class="hud" id="dp" hidden><i class="dg" data-k="ul"><svg viewBox="0 0 10 10"><path d="M2 2H8.500L2 8.500z" transform="rotate(0 5 5)"/></svg></i><i data-k="u"><svg viewBox="0 0 10 10"><path d="M5 1.5L9 8H1z" transform="rotate(0 5 5)"/></svg></i><i class="dg" data-k="ur"><svg viewBox="0 0 10 10"><path d="M2 2H8.500L2 8.500z" transform="rotate(90 5 5)"/></svg></i><i data-k="l"><svg viewBox="0 0 10 10"><path d="M5 1.5L9 8H1z" transform="rotate(-90 5 5)"/></svg></i><i data-k="c" aria-label="Agacharse"><svg viewBox="0 0 10 10"><path d="M5 1.5L8.500 5L5 8.500L1.500 5z"/></svg></i><i data-k="r"><svg viewBox="0 0 10 10"><path d="M5 1.5L9 8H1z" transform="rotate(90 5 5)"/></svg></i><span></span><i data-k="d"><svg viewBox="0 0 10 10"><path d="M5 1.5L9 8H1z" transform="rotate(180 5 5)"/></svg></i><span></span></div>
@@ -233,6 +239,8 @@ for(const [i,n] of [[99,'Piedritas'],[100,'Hongo rojo'],[101,'Hongo marrón'],[1
 const WATER=107;BL[WATER]=['Agua',0,9,''];BL[LAVA]=['Lava',0,9,''];
 /* jungla, desierto y cultivos: 140 tronco, 141 hojas, 142 tierra arada, 143-146 trigo, 147 cactus, 150-161 cacao (3 etapas x 4 lados) */
 const JLOG=140,JLEAF=141,FARM=142,WHEAT=143,WHEAT_RIPE=146,CACTUS=147,POD=150,VINE=148,GVINE=149,MUD=137,MUDBRICK=138;
+const JB_DIAMOND=214,JB_SEAL=215,JB_USED=217,JB_DEFEATED=218,JB_FAILED=219;
+let JUNGLE_REWARD_PENDING=0,JUNGLE_PENDING_START=false,JUNGLE_ALTAR=null;
 /* roble oscuro y hongos gigantes: 128 tronco, 129 hojas, 133 tablones, 134 tallo, 135 sombrero rojo, 136 sombrero café */
 const DLOG=128,DLEAF=129,DPLK=133,MSTEM=134,MCAPR=135,MCAPB=136,isMush=v=>v>=134&&v<=136;
 const SEEDS=170,WHEATI=171,BEANS=172,COOKIE=173;
@@ -240,9 +248,10 @@ BL[JLOG]=['Madera de jungla',0,1.2,'a'];BL[JLEAF]=['Hojas de jungla',0,.25,''];B
 for(let i=0;i<4;i++)BL[WHEAT+i]=['Cultivo de trigo',0,.05,''];
 for(let i=0;i<12;i++)BL[POD+i]=['Vaina de cacao',0,.25,'a'];
 BL[200]=['Estalactita',0,1,'p'];BL[201]=['Estalagmita',0,1,'p'];BL[127]=['Tablones de jungla',0,.9,'a'];BL[202]=['Mineral de oro',0,5.5,'p'];BL[203]=['Mineral de diamante',0,7,'p'];
+BL[JB_DIAMOND]=['Diamante ancestral',0,7,'p'];BL[JB_SEAL]=['Piedra musgosa antigua',0,999,'p'];BL[JB_USED]=['Pedestal despertado',0,999,'p'];BL[JB_DEFEATED]=['Pedestal sellado',0,999,'p'];BL[JB_FAILED]=['Pedestal apagado',0,999,'p'];
 const isLog=v=>v===4||v===JLOG||v===DLOG,isLeaf=v=>v===5||v===JLEAF||v===DLEAF,isWheat=v=>v>=WHEAT&&v<=WHEAT_RIPE,isPod=v=>v>=POD&&v<POD+12,isHoe=v=>(v>=174&&v<=176)||v===187||v===192;
 const isStair=v=>v===204||v===205||v===206||v===208,stairWood=v=>v===205?8:v===206?81:v===208?84:3,doorOffset=v=>v>=232?200:v>=216?184:0,doorBase=v=>doorOffset(v)+32,doorState=v=>v-doorBase(v),isItem=i=>i===168||(i>=300&&i<=311)||i===207||i===209||i===213||(i>=9&&i<=15)||(i>=110&&i<=112)||i===62||i===63||i===64||i===108||i===109||(i>=113&&i<=115)||(i>=130&&i<=132)||(i>=170&&i<=193)||i===163||i===164||(i>=165&&i<=167),isDoor=v=>(v>=32&&v<48)||(v>=216&&v<248),isLadder=v=>v>=48&&v<52,isSlab=v=>v===23||v===24,
- baseOf=v=>isPod(v)?POD:isLadder(v)?26:isStair(v)?v:isDoor(v)?(doorOffset(v)===184?216:doorOffset(v)===200?232:27):isBed(v)?60:(v>=52&&v<56)?28:v,isCube=v=>(v>0&&v<23)||v===RS_ORE||v===RS_BLOCK||v===LAMP||v===LAMP_ON||(v>=140&&v<=142)||v===147||v===202||v===203||v===73||(v>=80&&v<=98)||v===120||v===121||v===127||v===128||v===129||(v>=133&&v<=136)||v===MUD||v===MUDBRICK,opaque=v=>isCube(v)&&v!==16&&v!==5&&v!==141&&v!==129;
+ baseOf=v=>isPod(v)?POD:isLadder(v)?26:isStair(v)?v:isDoor(v)?(doorOffset(v)===184?216:doorOffset(v)===200?232:27):isBed(v)?60:(v>=52&&v<56)?28:v,isCube=v=>(v>0&&v<23)||v===RS_ORE||v===RS_BLOCK||v===LAMP||v===LAMP_ON||(v>=140&&v<=142)||v===147||v===202||v===203||v===73||(v>=80&&v<=98)||v===120||v===121||v===127||v===128||v===129||(v>=133&&v<=136)||v===MUD||v===MUDBRICK||v===JB_DIAMOND||v===JB_SEAL||v===JB_USED||v===JB_DEFEATED||v===JB_FAILED,opaque=v=>isCube(v)&&v!==16&&v!==5&&v!==141&&v!==129;
 /* cajas [x0,y0,z0,x1,y1,z1]. lado: 0=z+, 1=x-, 2=z-, 3=x+ */
 const FULL=[[0,0,0,1,1,1]],HALF=[[0,0,0,1,.5,1]],edge=(sd,t)=>[[0,0,1-t,1,1,1],[0,0,0,t,1,1],[0,0,0,1,1,t],[1-t,0,0,1,1,1]][sd];
 function fenceBoxes(x,y,z,tall){
@@ -384,7 +393,7 @@ const ARM_IDS=Object.keys(ARMOR).map(Number);
 const maxDur=id=>id===114?384:id===193?336:ARMOR[id]?ARMOR[id].dur:TOOL[id]?USES[TOOL[id].t]:0,toolIs=(id,k)=>!!TOOL[id]&&TOOL[id].k===k,isSword=id=>toolIs(id,'w'),pickLv=id=>toolIs(id,'p')?PICKLV[TOOL[id].t]:0;
 for(const id of ARM_IDS){const A=ARMOR[id];IT[id]=[ASLOT[A.slot]+' de '+ATIER[A.tier].nm,ASLOT_ICO[A.slot]]}
 /* armadura puesta: [objeto,1,desgaste] en casco, peto, pantalones y botas */
-const ARM=[null,null,null,null],ARM_FREE=new Set(['caída','hambre','el vacío','ahogo']);
+const ARM=[null,null,null,null],ARM_FREE=new Set(['caída','hambre','el vacío','ahogo','gólem de la jungla']);
 const armorDef=()=>ARM.reduce((n,a)=>n+(a?ARMOR[a[0]].def:0),0);
 function equipArmor(from){
  const i=from===undefined?sel:from,s=S[i];if(!s||!ARMOR[s[0]])return false;
@@ -663,7 +672,7 @@ function gen(){
  for(const c of caveSpots)for(let dx=-c.cr-3;dx<=c.cr+3;dx++)for(let dz=-c.cr-3;dz<=c.cr+3;dz++){
   if(Math.hypot(dx,dz)>c.cr+2.5)continue;const x=c.sx+dx,z=c.sz+dz;if(x<2||z<2||x>=W-2||z>=D-2)continue;
   for(let y=c.ss-3;y<=Math.min(H-2,c.ss+12);y++){const v=B[ix(x,y,z)];if(isLog(v)||isLeaf(v)||isPod(v)||isMush(v))B[ix(x,y,z)]=0}}
- puddles();lavaPools();lavaSettle();swampWaterSettle();buildMansions();buildRuins();
+ puddles();lavaPools();lavaSettle();swampWaterSettle();buildMansions();buildRuins();placeJungleAltar();
 }
 /* ===== casas en ruinas: 5-6 por bioma, cada una con su estilo y un cofre con una pequeña chance de diamante ===== */
 let RUINS=[];
@@ -850,18 +859,64 @@ function mansionSpawnPoint(m){
  return null}
 
 /* ===== biomas (solo en mundos grandes): 1 jungla, 2 desierto, 3 bosque oscuro, 4 pantano ===== */
-let BIO=null;
+let BIO=null,JUNGLE_ZONE=null;
 function initBiomes(){
- BIO=null;if(W<=OLD)return;BIO=new Uint8Array(W*D);
+ BIO=null;JUNGLE_ZONE=null;if(W<=OLD)return;BIO=new Uint8Array(W*D);
  const n=mkNoise(seed+909),a=((seed%628)/100),zones=[
   [1,W/2+Math.cos(a)*135,D/2+Math.sin(a)*135,112],
   [2,W/2-Math.cos(a)*140,D/2-Math.sin(a)*140,105],
   [3,W/2-Math.sin(a)*142,D/2+Math.cos(a)*142,100],
   [4,W/2+Math.sin(a)*138,D/2-Math.cos(a)*138,98]];
+ JUNGLE_ZONE=[zones[0][1],zones[0][2]];
  for(let x=0;x<W;x++)for(let z=0;z<D;z++){const wob=n(x/38,z/38)*24+n(x/11+5,z/11)*6;
   for(const [id,cx,cz,rad] of zones)if(Math.hypot(x-cx,z-cz)+wob<rad){BIO[z*W+x]=id;break}}}
 const biomeAt=(x,z)=>BIO&&x>=0&&z>=0&&x<W&&z<D?BIO[z*W+x]:0;
 const inJungle=(x,z)=>biomeAt(x,z)===1;
+function jungleGroundAt(x,z){
+ if(x<2||z<2||x>=W-2||z>=D-2)return 0;
+ for(let y=H-2;y>1;y--){const v=B[ix(x,y,z)];if(v&&v!==WATER&&v!==LAVA&&!isLog(v)&&!isLeaf(v)&&!isMush(v)&&!isPlant(v)&&!isPod(v)&&v!==CACTUS&&v!==VINE&&v!==GVINE)return y}
+ return 0}
+function placeJungleAltar(){
+ JUNGLE_ALTAR=null;if(!BIO||!JUNGLE_ZONE)return;
+ const [zx,zz]=JUNGLE_ZONE;let best=null;
+ for(let x=Math.max(20,Math.floor(zx-38));x<=Math.min(W-20,zx+38);x+=2){
+  for(let z=Math.max(20,Math.floor(zz-38));z<=Math.min(D-20,zz+38);z+=2){
+   if(!inJungle(x,z))continue;
+   if(RUINS.some(r=>r[0]===1&&Math.hypot(r[1]-x,r[2]-z)<34))continue;
+   if(MANS.some(m=>Math.hypot(m.cx-x,m.cz-z)<52))continue;
+   let mn=999,mx=0,sum=0,n=0,ok=true;
+   for(let dx=-6;dx<=6;dx+=3)for(let dz=-6;dz<=6;dz+=3){
+    if(!inJungle(x+dx,z+dz)){ok=false;break}
+    const g=jungleGroundAt(x+dx,z+dz);if(g<4){ok=false;break}mn=Math.min(mn,g);mx=Math.max(mx,g);sum+=g;n++}
+   if(!ok||mx-mn>10)continue;
+   const score=(mx-mn)*4+Math.hypot(x-zx,z-zz)*.08+Math.abs(sum/n-(sum/n|0))*.01;
+   if(!best||score<best.score)best={x,z,base:mx,score};
+  }
+ }
+ if(!best)return;
+ const cx=best.x,cz=best.z;let base=best.base;for(let x=cx-8;x<=cx+8;x++)for(let z=cz-8;z<=cz+8;z++)base=Math.max(base,jungleGroundAt(x,z));const top=base+9;
+ // Aplana una explanada para que el monumento destaque sobre la vegetación.
+ for(let x=cx-8;x<=cx+8;x++)for(let z=cz-8;z<=cz+8;z++){
+  const g=jungleGroundAt(x,z);if(!g)continue;
+  for(let y=g+1;y<=top;y++)B[ix(x,y,z)]=0;
+  for(let y=g+1;y<base;y++)B[ix(x,y,z)]=3;
+  B[ix(x,base,z)]=Math.abs(x-cx)>=7||Math.abs(z-cz)>=7?97:17;
+ }
+ // Cuatro terrazas escalonadas de piedra, ladrillo y adoquín musgoso.
+ const tiers=[7,5,3,1];
+ tiers.forEach((r,level)=>{
+  const y=base+1+level;
+  for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){
+   const edge=Math.abs(dx)===r||Math.abs(dz)===r;
+   B[ix(cx+dx,y,cz+dz)]=edge?97:((dx+dz+level)%4===0?8:17);
+  }
+ });
+ // Columnas laterales y enredaderas visibles.
+ for(const [dx,dz] of [[-6,-6],[6,-6],[-6,6],[6,6]])for(let y=base+2;y<=base+4;y++)B[ix(cx+dx,y,cz+dz)]=y===base+4?97:17;
+ for(let t=-5;t<=5;t+=2){B[ix(cx+t,base+1,cz-7)]=VINE;B[ix(cx+t,base+1,cz+7)]=VINE;B[ix(cx-7,base+1,cz+t)]=VINE;B[ix(cx+7,base+1,cz+t)]=VINE;}
+ B[ix(cx,base+4,cz)]=JB_SEAL;B[ix(cx,base+5,cz)]=JB_DIAMOND;
+ JUNGLE_ALTAR={x:cx,y:base+5,z:cz,sealY:base+4,base};
+}
 function paintDesert(){if(!BIO)return;
  for(let x=0;x<W;x++)for(let z=0;z<D;z++){if(biomeAt(x,z)!==2)continue;const t=colH(x,z);
   for(let y=Math.max(1,t-7);y<=t;y++)if(B[ix(x,y,z)]!==3||y>t-5)B[ix(x,y,z)]=y>t-4?6:19}}
@@ -1352,7 +1407,7 @@ mk(100,[170,14,10],24,(x,y,c,r)=>(x+y)%5===0?dk(c,.8):(x*3+y)%7===0?[214,40,30]:
 mk(101,[112,78,46],16,(x,y,c)=>(x%8===0||y%8===0)?dk(c,.62):0);
 mk(102,[252,214,124],14,(x,y,c)=>(x%8===0||y%8===0)?[196,132,52]:0);
 mk(103,[84,6,6],10);mk(104,[146,10,8],14);mk(105,[208,18,12],14);mk(106,[255,42,30],12);
-mk(107,[150,102,50],14,(x,y,c)=>x%3===0?dk(c,.8):0);
+mk(107,[44,194,220],30,(x,y,c)=>{if((x+y)%7===0)return [210,250,255];if(x===3||x===12||y===3||y===12)return dk(c,.65);if((x+y)%5===0)return [105,232,242];return 0});
 const NT=108,at=document.createElement('canvas');at.width=NT*16;at.height=16;
 tc.forEach((c,i)=>at.getContext('2d').drawImage(c,i*16,0));
 const atex=new THREE.CanvasTexture(at);atex.magFilter=atex.minFilter=THREE.NearestFilter;atex.generateMipmaps=false;
@@ -1363,7 +1418,7 @@ Object.assign(TT,{80:[35,35,35],81:[36,36,36],82:[37,37,37],83:[38,38,38],84:[40
 TT[140]=[67,66,67];TT[141]=[68,68,68];TT[142]=[69,2,2];TT[147]=[78,77,78];
 TT[143]=[70,70,70];TT[144]=[71,71,71];TT[145]=[75,75,75];TT[146]=[76,76,76];TT[150]=[72,72,72];
 for(const [v,t] of [[99,56],[100,57],[101,58],[102,59],[103,60],[104,61],[105,62]])TT[v]=[t,t,t];
-TT[VINE]=[5,5,5];TT[GVINE]=[89,89,89];TT[MUD]=[90,90,90];TT[MUDBRICK]=[91,91,91];TT[127]=[81,81,81];TT[128]=[83,82,83];TT[129]=[85,85,85];TT[133]=[84,84,84];TT[134]=[86,86,86];TT[135]=[87,87,87];TT[136]=[88,88,88];TT[200]=[3,3,3];TT[201]=[3,3,3];TT[202]=[79,79,79];TT[203]=[80,80,80];
+TT[VINE]=[5,5,5];TT[GVINE]=[89,89,89];TT[MUD]=[90,90,90];TT[MUDBRICK]=[91,91,91];TT[127]=[81,81,81];TT[128]=[83,82,83];TT[129]=[85,85,85];TT[133]=[84,84,84];TT[134]=[86,86,86];TT[135]=[87,87,87];TT[136]=[88,88,88];TT[200]=[3,3,3];TT[201]=[3,3,3];TT[202]=[79,79,79];TT[203]=[80,80,80];TT[JB_DIAMOND]=[107,107,107];TT[JB_SEAL]=[54,54,54];TT[JB_USED]=[54,54,54];TT[JB_DEFEATED]=[54,54,54];TT[JB_FAILED]=[54,54,54];
 const tileOf=(v,face)=>v===73?29:isDoor(v)?(doorOffset(v)?(doorOffset(v)===184?92:94)+(doorState(v)&8?0:1):(doorState(v)&8?21:20)):TT[baseOf(v)][face];
 /* agrega una caja texturizada (recortando la textura a su tamaño) */
 function addBox(P,C,U,ox,oy,oz,bx,v,k,keep){
@@ -1652,9 +1707,9 @@ function dropGeo(id){
  if(isItem(id)){const g=toolGeo(id);g.scale(.5,.5,.5);return DGC[id]=g}
  return DGC[id]=itemGeo(id,DS)}
 let muteDrops=false;
-function spawnDrop(id,x,y,z,age,n,dm,life){if(muteDrops)return;
+function spawnDrop(id,x,y,z,age,n,dm,life,jungleReward=false){if(muteDrops)return;
  const m=new THREE.Mesh(dropGeo(id),isItem(id)?dsm:mat);scene.add(m);m.position.set(x,y,z);
- DR.push({id,x,y,z,vx:(Math.random()-.5)*1.6,vy:2.8,vz:(Math.random()-.5)*1.6,t:age||0,n:n||1,dm:dm||0,life:life||300,m,fly:0})}
+ DR.push({id,x,y,z,vx:(Math.random()-.5)*1.6,vy:2.8,vz:(Math.random()-.5)*1.6,t:age||0,n:n||1,dm:dm||0,life:life||300,m,fly:0,jungleReward:!!jungleReward})}
 function delDrop(i){scene.remove(DR[i].m);DR.splice(i,1)}
 function clearDrops(){while(DR.length)delDrop(0);SQ.clear();while(FALLS.length)scene.remove(FALLS.pop().m)}
 const fits=id=>S.some(s=>!s||(s[0]===id&&s[1]<mx(id)));
@@ -1666,7 +1721,7 @@ function stepDrops(dt){
   if(d.fly){
    if(!fits(d.id)||l>10){d.fly=0;d.vx=d.vy=d.vz=0}
    else{d.fly+=dt;const v=Math.min(l,(3+d.fly*22)*dt)/(l||1);d.x+=dx*v;d.y+=dy*v;d.z+=dz*v;
-    if(l<.45){const left=add(d.id,d.n,d.dm);pop();if(left){d.n=left;d.fly=0}else{delDrop(i);continue}}}
+    if(l<.45){const left=add(d.id,d.n,d.dm);if(d.jungleReward&&d.id===180)JUNGLE_REWARD_PENDING+=d.n-left;pop();if(left){d.n=left;d.fly=0}else{delDrop(i);continue}}}
   }else{
    if(inB(d.x,d.y,d.z)){d.y=boxHit(d.x-.01,d.y-.01,d.z-.01,d.x+.01,d.y+.01,d.z+.01)+h;d.vy=0}
    d.vy=Math.max(-20,d.vy-18*dt);
@@ -1781,7 +1836,7 @@ function add(id,n,dm){const m=mx(id);
  for(let i=0;i<36&&n>0;i++)if(!S[i]){const t=Math.min(n,m);S[i]=[id,t];if(dm)S[i][2]=dm;n-=t}
  if(n>0)toast('Inventario lleno');
  hb();return n}
-function take(id,n,ex){for(const g of (ex?[id]:(GRP[id]||[id])))for(let i=35;i>=0&&n>0;i--){const s=S[i];if(s&&s[0]===g){const t=Math.min(n,s[1]);s[1]-=t;n-=t;if(!s[1])S[i]=null}}}
+function take(id,n,ex){for(const g of (ex?[id]:(GRP[id]||[id])))for(let i=35;i>=0&&n>0;i--){const s=S[i];if(s&&s[0]===g){const t=Math.min(n,s[1]);s[1]-=t;n-=t;if(g===180&&JUNGLE_REWARD_PENDING>0)JUNGLE_REWARD_PENDING=Math.max(0,JUNGLE_REWARD_PENDING-t);if(!s[1])S[i]=null}}}
 function loadInv(o){S.fill(null);
  if(Array.isArray(o))o.forEach((s,i)=>{if(i<36&&Array.isArray(s)&&s[0]>0&&s[1]>0){S[i]=[s[0]|0,Math.min(s[1]|0,mx(s[0]))];if(s[2]>0)S[i][2]=s[2]|0}});
  else if(o)for(const k in o)if(o[k]>0)add(+k,o[k])}
@@ -2099,7 +2154,18 @@ function burnStep(dt){
 /* mineral: [lo que suelta, nivel de pico, aviso] */
 const ORE={56:[RS_ITEM,3,'Necesitas un pico de hierro o mejor para sacar redstone'],80:[62,1,'Necesitas un pico para sacar carbón'],73:[63,2,'Necesitas un pico de piedra o mejor para sacar hierro'],202:[181,3,'Necesitas un pico de hierro o de diamante para sacar oro'],203:[180,3,'Necesitas un pico de hierro o de diamante para sacar diamante']};
 function breakB(x,y,z){
- const b=get(x,y,z);if(!b)return;setB(x,y,z,0);SAP.delete(ix(x,y,z));
+ const b=get(x,y,z);if(!b)return;
+ if(b===JB_DIAMOND){
+  setB(x,y,z,0);SAP.delete(ix(x,y,z));
+  if(JUNGLE_ALTAR){setB(JUNGLE_ALTAR.x,JUNGLE_ALTAR.sealY,JUNGLE_ALTAR.z,JB_USED);dirty(JUNGLE_ALTAR.x,JUNGLE_ALTAR.z)}
+  if(gameMode==='survival'){
+   const left=add(180,23);JUNGLE_REWARD_PENDING+=23-left;
+   if(left)spawnDrop(180,x+.5,y+.6,z+.5,0,left,0,300,true)
+   toast('💎 ¡23 diamantes! Algo enorme despierta en la jungla…');startJungleBoss(false);
+  }else toast('El pedestal ha sido activado.');
+  dirty(x,z);return;
+ }
+ setB(x,y,z,0);SAP.delete(ix(x,y,z));
  if(b===61)campBreak(x,y,z);
  const id=baseOf(b),rdrop=rsDrop(b);CROP.delete(ix(x,y,z));
  if(gameMode!=='creative')cropDrops(b,x,y,z);
@@ -2637,13 +2703,14 @@ function applyDamage(n,source,from){
  updateVitals();
 }
 /* muerte: el mundo se pausa hasta elegir Reaparecer o Volver al menú */
-const DEATH_MSG={'caída':'Caíste desde muy alto','hambre':'Moriste de hambre','el vacío':'Caíste al vacío','lava':'Intentaste nadar en lava','fuego':'Te quemaste vivo','zombie':'Un zombi te atrapó','araña':'Una araña te atrapó','esqueleto':'Un esqueleto te flechó','saqueador':'Un saqueador te flechó con su ballesta','vindicador':'Un vindicador te partió con su hacha'};
+const DEATH_MSG={'caída':'Caíste desde muy alto','hambre':'Moriste de hambre','el vacío':'Caíste al vacío','lava':'Intentaste nadar en lava','fuego':'Te quemaste vivo','zombie':'Un zombi te atrapó','araña':'Una araña te atrapó','esqueleto':'Un esqueleto te flechó','saqueador':'Un saqueador te flechó con su ballesta','vindicador':'Un vindicador te partió con su hacha','gólem de la jungla':'El Guardián de la Jungla te aplastó'};
 let dead=false,deathCause='',deathWait=0;
 /* al morir cae todo el inventario donde estabas; esos objetos duran 10 minutos */
 const DEATH_LIFE=600;
 function dropInventory(){
  S.forEach((st,i)=>{if(!st)return;spawnDrop(st[0],pl.x,pl.y+.8,pl.z,0,st[1],st[2]||0,DEATH_LIFE);S[i]=null});if(OFF){spawnDrop(OFF[0],pl.x,pl.y+.8,pl.z,0,1,OFF[2]||0,DEATH_LIFE);OFF=null;setGuard(false)}ARM.forEach((a,i)=>{if(a){spawnDrop(a[0],pl.x,pl.y+.8,pl.z,0,1,a[2]||0,DEATH_LIFE);ARM[i]=null}});hb()}
 function die(cause){
+ if(JUNGLE_BOSS)finishJungleBoss('death',false);
  dropInventory();
  dead=true;deathCause=cause;health=0;panelOpen=true;view=0;brk=false;jumpH=false;bowDrawing=false;bowC=0;fallStartY=null;
  for(const k in keys)keys[k]=false;padReset();look.id=null;
@@ -2686,7 +2753,7 @@ const saveList=()=>{try{localStorage.setItem('bqL',JSON.stringify(WL))}catch(e){
 function loadList(){try{const l=JSON.parse(localStorage.getItem('bqL'));WL=Array.isArray(l)?l:[]}catch(e){WL=[]}
  try{const old=localStorage.getItem('bq2');if(old){const j=JSON.parse(old);if(j&&j.s){const id='w'+Date.now().toString(36);WL.push({id,name:'Mundo 1',seed:j.s,c:Date.now(),p:Date.now()});localStorage.setItem('bqW'+id,old);localStorage.removeItem('bq2');saveList()}}}catch(e){}}
 function save(){if(!curW)return;try{const e=[];ED.forEach((v,k)=>e.push(k,v));
- localStorage.setItem('bqW'+curW,JSON.stringify({v:2,lv:2,of:OFF,rsa:[...ATT].filter(([k])=>isRsAtt(B[k])),ar:ARM.map(a=>a?[a[0],a[2]||0]:0),s:seed,e:e,p:[pl.x,pl.y,pl.z,pl.yaw,pl.pitch],sp:worldSp,bd:bedSp,i:S,t:dayT,mode:gameMode,hp:health,hn:hunger,dc:dead?deathCause:'',d:DR.map(d=>[d.id,d.x,d.y,d.z,d.t|0,d.n,d.dm,d.life]),c:[...CH],q:[...DQ.keys()],g:[...SAP],cr:[...CROP],cf:[...CF].map(([k,a])=>[k,a.map(c=>c?[c.id,c.t]:null)]),sh:SHP.filter(o=>!o.die).map(o=>[o.x,o.y,o.z,o.hp,o.cow?2:o.pig?1:0]),f:[...FN],fl:[...FLV],m:serializeMobs(),mn:MANS.map(m=>m.killed)}));
+ localStorage.setItem('bqW'+curW,JSON.stringify({v:2,lv:2,of:OFF,rsa:[...ATT].filter(([k])=>isRsAtt(B[k])),ar:ARM.map(a=>a?[a[0],a[2]||0]:0),s:seed,e:e,p:[pl.x,pl.y,pl.z,pl.yaw,pl.pitch],sp:worldSp,bd:bedSp,i:S,t:dayT,mode:gameMode,hp:health,hn:hunger,dc:dead?deathCause:'',d:DR.map(d=>[d.id,d.x,d.y,d.z,d.t|0,d.n,d.dm,d.life,d.jungleReward?1:0]),jr:JUNGLE_REWARD_PENDING,c:[...CH],q:[...DQ.keys()],g:[...SAP],cr:[...CROP],cf:[...CF].map(([k,a])=>[k,a.map(c=>c?[c.id,c.t]:null)]),sh:SHP.filter(o=>!o.die).map(o=>[o.x,o.y,o.z,o.hp,o.cow?2:o.pig?1:0]),f:[...FN],fl:[...FLV],m:serializeMobs(),mn:MANS.map(m=>m.killed)}));
  const m=WL.find(w=>w.id===curW);if(m){m.p=Date.now();saveList()}}catch(e){}}
 function loadW(id){try{const j=JSON.parse(localStorage.getItem('bqW'+id));return j&&j.v===2&&Array.isArray(j.e)?j:null}catch(e){return null}}
 setInterval(()=>{if(started)save()},30000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden&&started)save()});
@@ -3342,6 +3409,11 @@ function arrowStep(dt){arrowMat.color.copy(mat.color);for(let i=ARR.length-1;i>=
     if(!dead&&gameMode==='survival'&&Math.abs(x-pl.x)<.34&&Math.abs(z-pl.z)<.34&&y>pl.y&&y<pl.y+1.8){applyDamage(a.dmg,a.src==='pillager'?'saqueador':'esqueleto',a.p);gone=true;break}
     if(arrowWall(x,y,z)){a.stuck=true;a.age=0;a.rm=8}continue}
    for(const o of SHP){if(o.die)continue;if(x>o.x-.65&&x<o.x+.65&&y>o.y-.05&&y<o.y+(o.pig?1.15:o.cow?1.6:1.45)&&z>o.z-.65&&z<o.z+.65){arrowHit(o,a);gone=true;break}}
+   if(!gone&&JUNGLE_BOSS&&JUNGLE_BOSS.phase!=='intro'){
+    const o=JUNGLE_BOSS;
+    // Caja de impacto amplia para cubrir cabeza, torso y brazos del gólem.
+    if(x>o.x-3.15&&x<o.x+3.15&&y>o.y+.05&&y<o.y+6.85&&z>o.z-1.22&&z<o.z+1.22){jungleBossArrowHit(o,a,x,y,z);gone=true;}
+   }
    if(!gone)for(const o of MOBS){if(o.die)continue;const w=o.type==='spider'?.72:.42;if(x>o.x-w&&x<o.x+w&&y>o.y-.05&&y<o.y+mobHeight(o.type)&&z>o.z-w&&z<o.z+w){arrowHitMob(o,a);gone=true;break}}
    if(gone)break;
    const fx=Math.floor(x),fy=Math.floor(y),fz=Math.floor(z),v=get(fx,fy,fz);
@@ -3549,6 +3621,198 @@ function trySpawnMob(){
   if(Math.hypot(x-pl.x,z-pl.z)<7||mobCaveAt(x,feet,z)!==cave||mobIsLit(x,feet,z))continue;
   makeMob(type,x,feet,z);if(Math.random()<.28&&nearby<5){const x2=x+(Math.random()-.5)*3,z2=z+(Math.random()-.5)*3,y2=mobFeetAt(x2,z2,feet,type,cave);if(y2!==null&&!mobIsLit(x2,y2,z2)&&mobCaveAt(x2,y2,z2)===cave)makeMob(type,x2,y2,z2)}
   return}}
+/* ===== JEFE: GUARDIÁN DE LA JUNGLA ===== */
+let JUNGLE_BOSS=null,jungleShakeT=0,jungleShakeDuration=0,jungleShakePower=0;
+const JUNGLE_FX=[],JB_GEOS=[],JB_MATS=[],JB_TEX=[];
+let JB_FX_GEO=null;
+function jungleShake(power,duration){jungleShakePower=Math.max(jungleShakePower,power);jungleShakeDuration=Math.max(jungleShakeDuration,duration);jungleShakeT=Math.max(jungleShakeT,duration)}
+/* Texturas pixeladas propias para que el Guardián tenga piedra, musgo y enredaderas como la referencia. */
+function junglePixelTexture(kind){
+ const c=document.createElement('canvas');c.width=c.height=32;const ctx=c.getContext('2d');
+ const palettes={
+  stone:['#4d4e49','#66675e','#77786e','#8b8b7e','#5a5c54','#74766d'],
+  light:['#66675d','#818276','#99998a','#b0ad9b','#77796e','#8e8f81'],
+  dark:['#252b25','#35392f','#45483d','#555648','#30352d'],
+  moss:['#193d18','#24551d','#316d20','#438629','#5b9b2d','#2d6120','#74a934'],
+  bright:['#32651e','#478527','#5c9a2c','#78ad35','#264f1b','#8bb83b'],
+  wood:['#241b13','#382719','#4a3020','#5b3b24','#6d492b','#302218'],
+  vine:['#183e18','#28601d','#397923','#4e9229','#6da934','#24511b']
+ };
+ const pal=palettes[kind]||palettes.stone;let seed=kind.length*7919+17;
+ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+  let k=Math.floor(rnd()*pal.length);
+  if(kind==='stone'&&((x+y*3)%17===0))k=0;
+  if(kind==='light'&&((x*2+y)%19===0))k=3;
+  if(kind==='moss'||kind==='bright'||kind==='vine'){
+   const edge=(x%8===0||y%8===0);if(edge&&rnd()<.35)k=0;
+   if(kind==='vine'&&(x%9>2&&x%9<6)&&rnd()<.75)k=0;
+  }
+  ctx.fillStyle=pal[k];ctx.fillRect(x,y,1,1);
+ }
+ // Grietas cortas en la piedra y pequeñas hojas angulosas en las zonas verdes.
+ if(kind==='stone'||kind==='light'||kind==='dark'){
+  ctx.fillStyle=kind==='dark'?'#171d18':'#34382f';
+  for(let i=0;i<5;i++){const x=2+Math.floor(rnd()*27),y=2+Math.floor(rnd()*27);ctx.fillRect(x,y,1,3);ctx.fillRect(x+1,y+2,2,1)}
+ }else if(kind==='moss'||kind==='bright'||kind==='vine'){
+  for(let i=0;i<22;i++){const x=Math.floor(rnd()*30),y=Math.floor(rnd()*30);ctx.fillStyle=pal[2+Math.floor(rnd()*(pal.length-2))];ctx.fillRect(x,y,2,1);if(rnd()>.45)ctx.fillRect(x+1,y-1,1,3)}
+ }
+ const tex=new THREE.CanvasTexture(c);tex.magFilter=tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;JB_TEX.push(tex);return tex;
+}
+function jungleCameraShake(dt){
+ if(jungleShakeT<=0)return {x:0,y:0,z:0,roll:0};
+ jungleShakeT=Math.max(0,jungleShakeT-dt);const f=jungleShakeDuration?jungleShakeT/jungleShakeDuration:0,a=performance.now()*.055;
+ const p=jungleShakePower*f;return {x:Math.sin(a*1.7)*p,y:Math.cos(a*2.3)*p*.62,z:Math.sin(a*1.2)*p*.35,roll:Math.sin(a*1.5)*p*.012};
+}
+function jbMat(color,extra={}){const m=new THREE.MeshLambertMaterial(Object.assign({color},extra));JB_MATS.push(m);return m}
+function jbBox(parent,w,h,d,material,x,y,z){const geo=new THREE.BoxGeometry(w,h,d);JB_GEOS.push(geo);const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);parent.add(m);return m}
+function makeJungleGolem(){
+ const g=new THREE.Group(),stone=jbMat(0xffffff,{map:junglePixelTexture('stone')}),stoneLight=jbMat(0xffffff,{map:junglePixelTexture('light')}),stoneDark=jbMat(0xffffff,{map:junglePixelTexture('dark')}),moss=jbMat(0xffffff,{map:junglePixelTexture('moss')}),mossLight=jbMat(0xffffff,{map:junglePixelTexture('bright')}),wood=jbMat(0xffffff,{map:junglePixelTexture('wood')}),vine=jbMat(0xffffff,{map:junglePixelTexture('vine')}),eye=jbMat(0xff1616,{emissive:0xff0000,emissiveIntensity:2}),eyeDark=jbMat(0x240b0b);
+ // Torso ancho y cuadrado, como un gólem de piedra cubierto por musgo.
+ jbBox(g,3.05,2.45,1.55,stone,0,3.55,0);jbBox(g,2.25,1.5,1.65,stoneLight,0,3.6,.1);
+ jbBox(g,1.6,1.5,1.35,stoneDark,0,5.35,.05);jbBox(g,1.95,.48,1.55,stone,0,6.22,0);jbBox(g,1.75,.18,1.42,moss,0,6.48,.02);
+ jbBox(g,.48,.92,.5,stoneLight,0,5.1,.82); // nariz larga de piedra
+ for(const x of [-.46,.46]){jbBox(g,.28,.29,.12,eye,x,5.52,.73);jbBox(g,.43,.43,.08,eyeDark,x,5.52,.68)}
+ // Paneles irregulares de musgo para romper las superficies planas.
+ jbBox(g,1.35,.48,.09,moss,0,4.35,.83);jbBox(g,.75,.42,.1,mossLight,-.66,3.22,.82);jbBox(g,.8,.52,.1,moss,.58,3.02,.83);
+ jbBox(g,.48,.28,.075,mossLight,-.96,3.85,.84);jbBox(g,.28,.38,.075,moss,1.02,4.48,.84);jbBox(g,.4,.2,.08,vine,-.25,4.72,.82);
+ // Cintura y raíces oscuras visibles bajo el torso.
+ jbBox(g,1.2,.66,1.05,wood,0,2.42,.05);jbBox(g,.55,.23,1.08,moss,0,2.68,.6);
+ const arms=[];
+ for(const side of [-1,1]){const p=new THREE.Group();p.position.set(side*1.62,4.55,0);g.add(p);arms.push(p);
+  jbBox(p,.98,1.35,1.08,stone,0,-.7,0);jbBox(p,1.12,.42,1.18,moss,0,-.13,.03);
+  jbBox(p,.88,1.45,.98,stoneLight,0,-2.05,.02);jbBox(p,1.08,.82,1.08,stone,0,-3.02,.05);jbBox(p,.72,.25,1.12,moss,0,-3.48,.05);
+  jbBox(p,.22,.28,.08,mossLight,side*.28,-1.8,.53);jbBox(p,.18,.42,.08,vine,side*-.24,-2.55,.52);
+  jbBox(p,.34,.22,.09,moss,side*.25,-.88,.57);jbBox(p,.16,.62,.11,vine,side*-.31,-2.02,.54);
+ }
+ const legs=[];
+ for(const side of [-1,1]){const p=new THREE.Group();p.position.set(side*.72,2.1,0);g.add(p);legs.push(p);
+  jbBox(p,1.05,1.65,1.12,stone,0,-.72,0);jbBox(p,1.14,.44,1.2,moss,0,-.3,.04);jbBox(p,1.18,.48,1.35,stoneDark,0,-1.62,.13);
+  jbBox(p,.3,.46,.08,mossLight,side*.24,-1.05,.59);jbBox(p,.18,.56,.08,vine,-side*.25,-.92,.6);
+ }
+ // Enredaderas colgantes en pecho y brazos, con dibujo verde pixelado.
+ for(const [x,y,z,h] of [[-.93,3.6,.82,1.55],[-.5,3.15,.88,1.1],[.56,3.75,.86,1.7],[1.03,2.9,.5,.85],[-1.9,2.2,.42,.8],[1.86,2.05,.42,1.0]]){
+  jbBox(g,.12,h,.13,vine,x,y-h*.5,z);jbBox(g,.2,.16,.14,mossLight,x+.06,y-h*.72,z+.015);
+ }
+ // Raíces cortas y musgo sobre el casco.
+ jbBox(g,.2,.34,.12,vine,-.7,6.36,.63);jbBox(g,.36,.16,.12,mossLight,-.65,6.52,.64);jbBox(g,.16,.24,.1,vine,.73,6.29,.58);
+ // Remaches de piedra y cejas cuadradas.
+ jbBox(g,.48,.14,.16,stoneDark,-.46,5.82,.72);jbBox(g,.48,.14,.16,stoneDark,.46,5.82,.72);
+ return {g,arms,legs,materials:[stone,stoneLight,stoneDark,moss,mossLight,wood,vine,eye,eyeDark],eye};
+}
+function spawnJungleParticles(x,y,z,count,kind='dust'){
+ if(!JB_FX_GEO)JB_FX_GEO=new THREE.BoxGeometry(.16,.16,.16);
+ for(let i=0;i<count;i++){
+  const color=kind==='rock'?(Math.random()<.55?0x6c6a5e:0x3c672e):(Math.random()<.72?0x6b573e:0x7c9b3c);
+  const m=new THREE.Mesh(JB_FX_GEO,new THREE.MeshBasicMaterial({color}));m.position.set(x+(Math.random()-.5)*2.8,y+Math.random()*.5,z+(Math.random()-.5)*2.8);scene.add(m);
+  const a=Math.random()*Math.PI*2,v=2+Math.random()*5;JUNGLE_FX.push({m,vx:Math.cos(a)*v,vy:2+Math.random()*5,vz:Math.sin(a)*v,life:.55+Math.random()*.85,max:1.4});
+ }
+}
+function jungleEffectsStep(dt){for(let i=JUNGLE_FX.length-1;i>=0;i--){const p=JUNGLE_FX[i];p.life-=dt;p.vy-=10*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;p.m.rotation.x+=dt*5;p.m.rotation.z+=dt*4;p.m.scale.setScalar(Math.max(.05,p.life));if(p.life<=0){scene.remove(p.m);p.m.material.dispose();JUNGLE_FX.splice(i,1)}}}
+function jungleBossHud(){if(!JUNGLE_BOSS)return;const hp=Math.max(0,JUNGLE_BOSS.hp),max=JUNGLE_BOSS.maxHp;$('jbhpfill').style.width=(hp/max*100).toFixed(1)+'%';$('jbhptxt').textContent=Math.ceil(hp)+' / '+max}
+function startJungleBoss(remote=false){
+ if(JUNGLE_BOSS||!JUNGLE_ALTAR||gameMode!=='survival'||dead)return;
+ const dx0=pl.x-JUNGLE_ALTAR.x,dz0=pl.z-JUNGLE_ALTAR.z,len=Math.hypot(dx0,dz0);
+ let dx=dx0/(len||1),dz=dz0/(len||1);if(len<2){dx=-Math.sin(pl.yaw);dz=-Math.cos(pl.yaw)}
+ let x=Math.max(5,Math.min(W-5,JUNGLE_ALTAR.x+dx*8.8)),z=Math.max(5,Math.min(D-5,JUNGLE_ALTAR.z+dz*8.8));
+ const floor=jungleGroundAt(Math.floor(x),Math.floor(z));if(!floor)return;const y=floor+1;
+ const model=makeJungleGolem();scene.add(model.g);model.g.position.set(x,y-5.8,z);model.g.rotation.y=Math.atan2(pl.x-x,pl.z-z);
+ JUNGLE_BOSS={x,y,z,hp:200,maxHp:200,model,phase:'intro',phaseT:0,cooldown:1.8,farT:0,hurt:0,rock:null,rockStart:null,rockTarget:null,rockDuration:0,remote};
+ $('jbossui').hidden=false;jungleBossHud();jungleShake(.42,3.1);spawnJungleParticles(x,y,z,28,'dust');
+ toast('🌿 ¡EL GUARDIÁN DE LA JUNGLA HA DESPERTADO!');
+}
+function jungleBossAim(){
+ const o=JUNGLE_BOSS;if(!o||o.phase==='intro')return false;
+ const cp=Math.cos(pl.pitch),d=[-Math.sin(pl.yaw)*cp,Math.sin(pl.pitch),-Math.cos(pl.yaw)*cp],e=[pl.x,pl.y+eyeH,pl.z];
+ const lo=[o.x-1.8,o.y,o.z-1.2],hi=[o.x+1.8,o.y+6.8,o.z+1.2];let t0=0,t1=8.5;
+ for(let a=0;a<3;a++){if(Math.abs(d[a])<1e-7){if(e[a]<lo[a]||e[a]>hi[a])return false;continue}let u=(lo[a]-e[a])/d[a],v=(hi[a]-e[a])/d[a];if(u>v){const q=u;u=v;v=q}t0=Math.max(t0,u);t1=Math.min(t1,v)}
+ if(t0>t1||t0<0)return false;
+ for(let t=.15;t<t0-.15;t+=.15)if(isCube(get(Math.floor(e[0]+d[0]*t),Math.floor(e[1]+d[1]*t),Math.floor(e[2]+d[2]*t))))return false;
+ return true;
+}
+function hitJungleBoss(){
+ const o=JUNGLE_BOSS;if(!o||!jungleBossAim())return false;if(mobHitT>0)return true;
+ const it=held(),sw=isSword(it),ti=TOOL[it]?TIERS.indexOf(TOOL[it].t):-1;
+ const dmg=sw?[4,5,7,4,8][ti]:ti>=0&&!isHoe(it)?[3,4,6,3,7][ti]:2;
+ mobHitT=.25;pk=1;if(sw&&swd<=0)swd=1;o.hp=Math.max(0,o.hp-dmg);o.hurt=.25;jungleShake(.025,.12);jungleBossHud();
+ if(TOOL[it])wear(sw?1:2);
+ if(o.hp<=0)finishJungleBoss('victory',false);return true;
+}
+function jungleBossRock(o){
+ const g=new THREE.Group(),stone=o.model.materials[0],moss=o.model.materials[3];
+ const geo=new THREE.BoxGeometry(1.25,1.15,1.25);JB_GEOS.push(geo);const a=new THREE.Mesh(geo,stone);g.add(a);
+ const geo2=new THREE.BoxGeometry(.55,.48,.58);JB_GEOS.push(geo2);const b=new THREE.Mesh(geo2,moss);b.position.set(.28,.45,.18);g.add(b);
+ scene.add(g);o.rock=g;return g;
+}
+function jungleBossExplode(o,x,y,z){
+ spawnJungleParticles(x,y,z,24,'rock');jungleShake(.22,.46);
+ const dx=pl.x-x,dz=pl.z-z,dist=Math.hypot(dx,dz);
+ if(dist<2.75&&Math.abs((pl.y+1)-y)<3.7)applyDamage(6,'gólem de la jungla',null);
+}
+function jungleBossArrowHit(o,a,x,y,z){
+ if(!o||o.phase==='intro')return;
+ // Los disparos a la cabeza hacen un poco más de daño que los impactos al cuerpo.
+ const headshot=y>o.y+5.05,dmg=Math.max(1,Math.round((a.dmg||2)*(headshot?1.5:1)));
+ o.hp=Math.max(0,o.hp-dmg);o.hurt=.32;jungleShake(.045,.16);spawnJungleParticles(x,y,z,headshot?9:5,'rock');jungleBossHud();
+ if(headshot)toast('🎯 ¡Disparo a la cabeza! -'+dmg);
+ if(o.hp<=0)finishJungleBoss('victory',false);
+}
+function clearJungleBossVisuals(){
+ if(JUNGLE_BOSS){if(JUNGLE_BOSS.rock){scene.remove(JUNGLE_BOSS.rock);JUNGLE_BOSS.rock=null}scene.remove(JUNGLE_BOSS.model.g)}
+ for(const p of JUNGLE_FX.splice(0)){scene.remove(p.m);p.m.material.dispose()}
+ for(const g of JB_GEOS.splice(0))g.dispose();for(const m of JB_MATS.splice(0))m.dispose();for(const t of JB_TEX.splice(0))t.dispose();
+ if(JB_FX_GEO){JB_FX_GEO.dispose();JB_FX_GEO=null}
+}
+function jungleRewardLost(){
+ const n=JUNGLE_REWARD_PENDING;JUNGLE_REWARD_PENDING=0;if(n>0)take(180,n,true);
+ for(let i=DR.length-1;i>=0;i--)if(DR[i].jungleReward)delDrop(i);
+}
+function finishJungleBoss(reason,remote=false){
+ const o=JUNGLE_BOSS;if(!o){if(reason==='remote')JUNGLE_PENDING_START=false;return}
+ if(reason==='death'||reason==='flee')jungleRewardLost();
+ else if(reason==='victory'||reason==='remote'){JUNGLE_REWARD_PENDING=0;for(const d of DR)if(d.jungleReward)d.jungleReward=false}
+ if(reason!=='world'&&!remote&&JUNGLE_ALTAR){setB(JUNGLE_ALTAR.x,JUNGLE_ALTAR.sealY,JUNGLE_ALTAR.z,(reason==='death'||reason==='flee')?JB_FAILED:JB_DEFEATED);dirty(JUNGLE_ALTAR.x,JUNGLE_ALTAR.z)}
+ clearJungleBossVisuals();JUNGLE_BOSS=null;JUNGLE_PENDING_START=false;$('jbossui').hidden=true;
+ if(reason==='victory')toast('🏆 ¡Has derrotado al Guardián! Los 23 diamantes son tuyos.');
+ else if(reason==='flee')toast('El Guardián desapareció. El pedestal quedó sellado y perdiste los diamantes.');
+ else if(reason==='death')toast('El Guardián te derrotó. Los diamantes ancestrales desaparecieron.');
+}
+function jungleBossStep(dt){
+ if(JUNGLE_PENDING_START&&started&&!dead){JUNGLE_PENDING_START=false;startJungleBoss(true)}
+ const o=JUNGLE_BOSS;if(!o||!dt)return;
+ const dist=Math.hypot(pl.x-o.x,pl.z-o.z);o.farT=dist>56?o.farT+dt:0;
+ if(o.farT>1.6){finishJungleBoss('flee',false);return}
+ o.phaseT+=dt;o.hurt=Math.max(0,o.hurt-dt);o.cooldown-=dt;
+ const t=performance.now()/1000;
+ o.model.g.rotation.y=Math.atan2(pl.x-o.x,pl.z-o.z);
+ o.model.legs[0].rotation.x=Math.sin(t*1.7)*.035;o.model.legs[1].rotation.x=-Math.sin(t*1.7)*.035;
+ o.model.arms[0].rotation.x=Math.sin(t*1.5)*.08;o.model.arms[1].rotation.x=-Math.sin(t*1.4)*.08;
+ if(o.phase==='intro'){
+  const f=Math.min(1,o.phaseT/2.7),ease=1-Math.pow(1-f,3);o.model.g.position.y=o.y-5.8+5.8*ease;
+  if(f>=1){o.phase='idle';o.phaseT=0;o.model.g.position.y=o.y;o.cooldown=1.7;spawnJungleParticles(o.x,o.y+.1,o.z,18,'dust')}
+ }else{
+  o.model.g.position.y=o.y+Math.sin(t*2)*.035;
+  for(const m of o.model.materials){if(m.emissive&&m!==o.model.eye)m.emissive.setHex(o.hurt>0?0x551010:0x000000)}
+  if(o.phase==='idle'&&o.cooldown<=0){
+   o.phase='grab';o.phaseT=0;o.cooldown=7.0;o.rockStart={x:o.x+Math.sin(o.model.g.rotation.y)*1.8,y:o.y+.12,z:o.z+Math.cos(o.model.g.rotation.y)*1.8};
+   const tx=pl.x+pl.vx*.45,tz=pl.z+pl.vz*.45;o.rockTarget={x:tx,y:pl.y+1,z:tz};
+   jungleBossRock(o);o.rock.position.set(o.rockStart.x,o.rockStart.y,o.rockStart.z);jungleShake(.09,.32);spawnJungleParticles(o.rockStart.x,o.y+.1,o.rockStart.z,7,'dust');
+  }
+  if(o.phase==='grab'){
+   const f=Math.min(1,o.phaseT/1.12),ease=f*f*(3-2*f),handX=o.x+Math.sin(o.model.g.rotation.y)*1.8,handZ=o.z+Math.cos(o.model.g.rotation.y)*1.8;
+   o.model.arms[1].rotation.x=-1.05*ease;
+   o.rock.position.set(o.rockStart.x+(handX-o.rockStart.x)*ease,o.rockStart.y+(o.y+1.35-o.rockStart.y)*ease,o.rockStart.z+(handZ-o.rockStart.z)*ease);
+   o.rock.rotation.set(f*2.1,f*1.4,f*1.2);
+   if(o.phaseT>=.48&&o.phaseT-dt<.48){jungleShake(.13,.35);spawnJungleParticles(o.rock.position.x,o.rock.position.y,o.rock.position.z,8,'rock')}
+   if(f>=1){o.phase='throw';o.phaseT=0;o.rockFrom=o.rock.position.clone();o.rockTarget={x:pl.x+pl.vx*.35,y:pl.y+1,z:pl.z+pl.vz*.35};o.rockDuration=Math.max(.58,Math.min(1.2,Math.hypot(o.rockTarget.x-o.rockFrom.x,o.rockTarget.z-o.rockFrom.z)/15));o.model.arms[1].rotation.x=.45;jungleShake(.12,.3)}
+  }else if(o.phase==='throw'){
+   const f=Math.min(1,o.phaseT/o.rockDuration);o.rock.position.set(o.rockFrom.x+(o.rockTarget.x-o.rockFrom.x)*f,o.rockFrom.y+(o.rockTarget.y-o.rockFrom.y)*f+Math.sin(f*Math.PI)*3.4,o.rockFrom.z+(o.rockTarget.z-o.rockFrom.z)*f);o.rock.rotation.x+=dt*6;o.rock.rotation.y+=dt*8;
+   if(f>=1){const x=o.rockTarget.x,y=o.rockTarget.y,z=o.rockTarget.z;scene.remove(o.rock);o.rock=null;jungleBossExplode(o,x,y,z);if(!JUNGLE_BOSS)return;o.phase='idle';o.phaseT=0;o.model.arms[1].rotation.x=0}
+  }
+ }
+ if(o.rock&&o.phase!=='grab'&&o.phase!=='throw'){scene.remove(o.rock);o.rock=null}
+}
+
 /* selección de criatura con el centro de la pantalla, sin atravesar bloques */
 function aimMob(){
  const cp=Math.cos(pl.pitch),d=[-Math.sin(pl.yaw)*cp,Math.sin(pl.pitch),-Math.cos(pl.yaw)*cp],e=[pl.x,pl.y+eyeH,pl.z];let best=null,bt=4.5;
@@ -3558,7 +3822,7 @@ function aimMob(){
  return best}
 function hurtMob(o,dmg,fx,fz,kb){o.hp-=dmg;o.hurt=.3;o.attack=0;const dx=o.x-fx,dz=o.z-fz,l=Math.hypot(dx,dz)||1;o.kx=dx/l*kb;o.kz=dz/l*kb;if(o.hp<=0)o.die=.001}
 function hitMonster(){
- if(panelOpen)return false;const o=aimMob();if(!o)return false;if(guardHeld)guardLow=.5;if(mobHitT>0)return true;
+ if(panelOpen)return false;if(hitJungleBoss())return true;const o=aimMob();if(!o)return false;if(guardHeld)guardLow=.5;if(mobHitT>0)return true;
  const it=held(),sw=isSword(it),ti=TOOL[it]?TIERS.indexOf(TOOL[it].t):-1;
  const dmg=sw?[4,5,7,4,8][ti]:ti>=0&&!isHoe(it)?[3,4,6,3,7][ti]:2;
  mobHitT=.25;pk=1;if(sw&&swd<=0)swd=1;hurtMob(o,dmg,pl.x,pl.z,sw?5:3.5);if(TOOL[it])wear(sw?1:2);return true}
@@ -3676,7 +3940,7 @@ function frame(now){
  const left=Math.ceil((dayT<DF?DF-dayT:1-dayT)*CYC),lab=(dayT<DF?'Día ☀️ ':'Noche 🌙 ')+(left/60|0)+':'+String(left%60).padStart(2,'0');
  if($('clk').textContent!==lab)$('clk').textContent=lab;
  $('vitals').hidden=!(started&&!dead&&gameMode==='survival'&&$('start').hidden);
- updChunks();pump(started?3:8);eyeH+=((sneak?1.32:1.62)-eyeH)*Math.min(1,dt*14);cam.position.set(pl.x,pl.y+eyeH,pl.z);cam.rotation.set(pl.pitch,pl.yaw,hurtStep(dt));updSky(th,e,k);
+ updChunks();pump(started?3:8);eyeH+=((sneak?1.32:1.62)-eyeH)*Math.min(1,dt*14);const jsh=jungleCameraShake(dt);cam.position.set(pl.x+jsh.x,pl.y+eyeH+jsh.y,pl.z+jsh.z);cam.rotation.set(pl.pitch,pl.yaw,hurtStep(dt)+jsh.roll);updSky(th,e,k);
  WIND.value=performance.now()/1000;{const go=started&&!panelOpen&&!sleeping&&$('start').hidden&&$('wo').hidden,ndt=go?dt:0;leafStep(ndt);breezeStep(ndt,k);waterStep(ndt,e,k);fluidStep(ndt);lavaTex(ndt);sparkStep(ndt);fireflyStep(ndt,k);burnStep(ndt);animateFire(dt)}if((ST.cin||ST.gold)&&rt){if(ST.gold){goldU(e);qq.material=gm}else{cinU(e);qq.material=qm}ren.setRenderTarget(rt);ren.render(scene,cam);ren.setRenderTarget(null);ren.render(qs,qc)}else ren.render(scene,cam);animHand(dt,k);ren.autoClear=false;ren.clearDepth();ren.render(hs,itm&&itm.userData.tool?tcam:hcam);ren.autoClear=true;drawFx(dt,e);drawMoonFx(dt,e);requestAnimationFrame(frame)}
 function step(dt){
  if(brk&&guardHeld)guardLow=.25;syncGuard(dt);dayT=(dayT+dt/CYC)%1;const oldY=pl.y,wasGrounded=pl.g;
@@ -3724,7 +3988,7 @@ function step(dt){
    prog+=dt*mul;showCrack(prog/d[2]);
    if(prog>=d[2]){breakB(tgt.x,tgt.y,tgt.z);if(TOOL[it]&&d[2]>.1)wear(isSword(it)?2:1);prog=0;lastK='';showCrack(0)}}
  }else{prog=0;lastK='';showCrack(0)}
- stepDrops(dt);sandTick(Math.min(dt,.05));rsTick(dt);treeTick(dt);cropTick(dt);sheepStep(dt);arrowStep(dt);mobStep(dt);vitalStep(dt);mudTick(dt);
+ stepDrops(dt);sandTick(Math.min(dt,.05));rsTick(dt);treeTick(dt);cropTick(dt);sheepStep(dt);arrowStep(dt);mobStep(dt);jungleBossStep(dt);jungleEffectsStep(dt);vitalStep(dt);mudTick(dt);
 }
 function resize(){ren.setSize(innerWidth,innerHeight,false);if(typeof rt!=='undefined'&&(ST.cin||ST.gold))mkRT();cam.aspect=hcam.aspect=tcam.aspect=innerWidth/innerHeight;hcam.fov=innerWidth<innerHeight?85:60;cam.updateProjectionMatrix();hcam.updateProjectionMatrix();tcam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
@@ -3738,14 +4002,15 @@ function renderWL(){const l=[...WL].sort((a,b)=>(b.p||0)-(a.p||0));if(!l.find(w=
  $('wplay').disabled=$('wdel').disabled=$('wonl').disabled=!selW}
 function openWM(){$('start').hidden=true;$('wc').hidden=true;$('wd').hidden=true;renderWL();$('wm').hidden=false}
 function enterWorld(id){const m=WL.find(w=>w.id===id);if(!m)return;$('wplay').textContent='Cargando mundo…';$('wmk').textContent='Cargando mundo…';
- setTimeout(()=>{curW=null;worldSp=null;bedSp=null;ED.clear();rsClear();CH.clear();FN.clear();clearDrops();clearMobs();clearNature();S.fill(null);ARM.fill(null);OFF=null;guardOn=false;guardHeld=false;setSneak(false);
+ setTimeout(()=>{if(JUNGLE_BOSS)finishJungleBoss('world',true);JUNGLE_PENDING_START=false;JUNGLE_REWARD_PENDING=0;curW=null;worldSp=null;bedSp=null;ED.clear();rsClear();CH.clear();FN.clear();clearDrops();clearMobs();clearNature();S.fill(null);ARM.fill(null);OFF=null;guardOn=false;guardHeld=false;setSneak(false);
   seed=m.seed;setSize(m.sz||OLD,m.gv);spawnBio=Number.isFinite(m.bio)?m.bio:0;gen();seedPods();const sv=loadW(id);gameMode=(sv&&sv.mode)||m.mode||'survival';m.mode=gameMode;
   health=sv&&Number.isFinite(sv.hp)?Math.max(0,Math.min(20,sv.hp)):20;hunger=sv&&Number.isFinite(sv.hn)?Math.max(0,Math.min(10,sv.hn)):10;hungerTimer=starvationTimer=regenTimer=damageCooldown=0;fallStartY=null;
   if(sv){for(let i=0;i<sv.e.length;i+=2){B[sv.e[i]]=sv.e[i+1];ED.set(sv.e[i],sv.e[i+1])}rsInit(sv.rsa);(sv.fl||[]).forEach(([k,l])=>{if(isLiq(B[k]))FLV.set(k,l)});for(const k of FLV.keys())fkq(k,.5);for(const k of GLOW)if(B[k]===LAVA)fkq(k,.6+Math.random()*3);for(const [k,v] of ED)if(v===LAVA)fkq(k,.6+Math.random()*3);
    if(Array.isArray(sv.sp))worldSp=sv.sp.slice();else spawn();if(Array.isArray(sv.bd))bedSp=sv.bd.slice();
-   [pl.x,pl.y,pl.z,pl.yaw,pl.pitch]=sv.p;pl.vx=pl.vy=pl.vz=0;loadInv(sv.i);loadArmor(sv.ar);OFF=(sv.of&&sv.of[0]===193)?[193,1,sv.of[2]|0]:null;dayT=sv.t||0;(sv.d||[]).forEach(a=>spawnDrop(...a));(sv.q||[]).forEach(k=>DQ.set(k,1));(sv.g||[]).forEach(([k,t])=>SAP.set(k,t));if(sv.sh){sv.sh.forEach(a=>addSheep(a[0],a[1],a[2],a[3],a[4]));shFresh=!sv.sh.some(a=>!a[4]);cwFresh=!sv.sh.some(a=>a[4]===2)}(sv.c||[]).forEach(([k,c])=>CH.set(k,c));if(!(sv.lv>=2))fixMansionLoot();(sv.cr||[]).forEach(([k,t])=>CROP.set(k,t));(sv.cf||[]).forEach(([k,a])=>a.forEach((c,i)=>{if(c)campAdd(k,i,c[0],c[1])}));
+   [pl.x,pl.y,pl.z,pl.yaw,pl.pitch]=sv.p;pl.vx=pl.vy=pl.vz=0;loadInv(sv.i);JUNGLE_REWARD_PENDING=Number.isFinite(sv.jr)?Math.max(0,Math.min(23,sv.jr|0)):0;loadArmor(sv.ar);OFF=(sv.of&&sv.of[0]===193)?[193,1,sv.of[2]|0]:null;dayT=sv.t||0;(sv.d||[]).forEach(a=>spawnDrop(...a));(sv.q||[]).forEach(k=>DQ.set(k,1));(sv.g||[]).forEach(([k,t])=>SAP.set(k,t));if(sv.sh){sv.sh.forEach(a=>addSheep(a[0],a[1],a[2],a[3],a[4]));shFresh=!sv.sh.some(a=>!a[4]);cwFresh=!sv.sh.some(a=>a[4]===2)}(sv.c||[]).forEach(([k,c])=>CH.set(k,c));if(!(sv.lv>=2))fixMansionLoot();(sv.cr||[]).forEach(([k,t])=>CROP.set(k,t));(sv.cf||[]).forEach(([k,a])=>a.forEach((c,i)=>{if(c)campAdd(k,i,c[0],c[1])}));
    (sv.f||[]).forEach(([k,f])=>{if(f&&Array.isArray(f.s)){while(f.s.length<3)f.s.push(null);f.burn=f.burn||0;FN.set(k,f)}})}else{spawn();dayT=.06}
   if(sv){restoreMobs(sv.m||[]);if(Array.isArray(sv.mn))sv.mn.forEach((k,i)=>{if(MANS[i])MANS[i].killed=k|0})}
+  if(JUNGLE_ALTAR&&get(JUNGLE_ALTAR.x,JUNGLE_ALTAR.sealY,JUNGLE_ALTAR.z)===JB_USED){JUNGLE_PENDING_START=true;if(!sv||!Number.isFinite(sv.jr))JUNGLE_REWARD_PENDING=Math.min(23,cnt(180,true))}
   resetW();hb();curW=id;m.p=Date.now();saveList();
   view=0;panelOpen=false;$('panel').hidden=true;$('cat').hidden=true;$('inv').hidden=true;$('wm').hidden=true;$('wc').hidden=true;$('start').hidden=true;$('qx').hidden=true;$('go').textContent='Jugar';$('ccat').hidden=gameMode!=='creative';
   $('wplay').textContent='Jugar en este mundo';$('wmk').textContent='Crear nuevo mundo';started=true;updateVitals();if(health<=0)die((sv&&sv.dc)||'');else lock();
@@ -3854,7 +4119,10 @@ function nApply(k,v){
   if(isLiq(v)||isLiq(o)||liqAround(x,y,z))fkick(x,y,z,(v===LAVA||o===LAVA)?1.2:.25);
   if(isLog(o)&&!isLog(v))checkLeaves(x,y,z)}
  NET.rx=false;
- nDirty(x,z)}
+ nDirty(x,z);
+ if(o===JB_DIAMOND&&v===0)JUNGLE_PENDING_START=true;
+ if(o===JB_USED&&(v===JB_DEFEATED||v===JB_FAILED)){JUNGLE_PENDING_START=false;finishJungleBoss('remote',true)}
+}
 function nApplyEdits(a){for(let i=0;i<a.length;i+=2)nApply(a[i],a[i+1])}
 function nApplyLevels(a){for(let i=0;i<a.length;i+=2){const k=a[i],l=a[i+1];if(l)FLV.set(k,l);else FLV.delete(k);const x=k%W,z=((k/W)|0)%D;nDirty(x,z)}}
 
@@ -3967,7 +4235,7 @@ const nErr=m=>{for(const id of ['nhe','nje'])$(id).textContent=m;$('nhok').disab
  $('nhok').textContent='Abrir mundo online';$('njok').textContent='Unirme'};
 function nReset(){if(NET.sl)nSleepOff();NET.on=NET.host=NET.guest=NET.ready=NET.connecting=false;NET.inGame=false;NET.out.length=0;NET.lv.length=0;NET.dq.clear();
  for(const id of [...NET.peers.keys()])nDelPeer(id);NET.code='';NET.pw='';NET.id=0;nHud()}
-function nSaveG(){if(!NET.guest||!NET.wid)return;try{localStorage.setItem('bqO'+NET.wid,JSON.stringify({i:S,of:OFF,p:[pl.x,pl.y,pl.z,pl.yaw,pl.pitch],hp:health,hn:hunger}))}catch(e){}}
+function nSaveG(){if(!NET.guest||!NET.wid)return;try{localStorage.setItem('bqO'+NET.wid,JSON.stringify({i:S,of:OFF,p:[pl.x,pl.y,pl.z,pl.yaw,pl.pitch],hp:health,hn:hunger,jr:JUNGLE_REWARD_PENDING}))}catch(e){}}
 setInterval(()=>{if(started)nSaveG()},30000);addEventListener('pagehide',()=>{nSaveG();if(NET.host&&NET.ws&&NET.ws.readyState===1)try{NET.ws.close()}catch(e){}});
 NET.leave=(msg)=>{if(!NET.on&&!NET.connecting&&!NET.ws)return;NET.closing=true;nSaveG();
  if(NET.host&&NET.ready)nMsg({t:'close'});try{if(NET.ws)NET.ws.close()}catch(e){}NET.ws=null;nReset();if(msg)toast(msg)};
@@ -4029,16 +4297,17 @@ function nHandle(m){
 function enterOnline(j){
  const mt=j.meta;$('njok').textContent='Cargando mundo…';
  setTimeout(()=>{
-  curW=null;worldSp=null;bedSp=null;ED.clear();rsClear();CH.clear();FN.clear();clearDrops();clearMobs();clearNature();S.fill(null);ARM.fill(null);OFF=null;guardOn=false;guardHeld=false;setSneak(false);
+  if(JUNGLE_BOSS)finishJungleBoss('world',true);JUNGLE_PENDING_START=false;JUNGLE_REWARD_PENDING=0;curW=null;worldSp=null;bedSp=null;ED.clear();rsClear();CH.clear();FN.clear();clearDrops();clearMobs();clearNature();S.fill(null);ARM.fill(null);OFF=null;guardOn=false;guardHeld=false;setSneak(false);
   seed=mt.seed;setSize(mt.sz||OLD,mt.gv);spawnBio=Number.isFinite(mt.bio)?mt.bio:0;gen();seedPods();
   gameMode=mt.mode||'survival';health=20;hunger=10;hungerTimer=starvationTimer=regenTimer=damageCooldown=0;fallStartY=null;
   const e=j.e;for(let i=0;i<e.length;i+=2){B[e[i]]=e[i+1];ED.set(e[i],e[i+1])}
+  if(JUNGLE_ALTAR&&get(JUNGLE_ALTAR.x,JUNGLE_ALTAR.sealY,JUNGLE_ALTAR.z)===JB_USED)JUNGLE_PENDING_START=true;
   for(let i=0;i<j.l.length;i+=2)if(isLiq(B[j.l[i]]))FLV.set(j.l[i],j.l[i+1]);
   for(const [k,c] of j.c)CH.set(k,c);
   worldSp=Array.isArray(j.sp)?j.sp.slice():null;dayT=j.day||0;
   let sv=null;try{sv=JSON.parse(localStorage.getItem('bqO'+NET.wid))}catch(_){}
   goSpawn();
-  if(sv&&Array.isArray(sv.p)){loadInv(sv.i);loadArmor(sv.ar);OFF=(sv.of&&sv.of[0]===193)?[193,1,sv.of[2]|0]:null;health=Number.isFinite(sv.hp)?Math.max(1,Math.min(20,sv.hp)):20;hunger=Number.isFinite(sv.hn)?Math.max(0,Math.min(10,sv.hn)):10;
+  if(sv&&Array.isArray(sv.p)){loadInv(sv.i);JUNGLE_REWARD_PENDING=Number.isFinite(sv.jr)?Math.max(0,Math.min(23,sv.jr|0)):0;loadArmor(sv.ar);OFF=(sv.of&&sv.of[0]===193)?[193,1,sv.of[2]|0]:null;health=Number.isFinite(sv.hp)?Math.max(1,Math.min(20,sv.hp)):20;hunger=Number.isFinite(sv.hn)?Math.max(0,Math.min(10,sv.hn)):10;
    const q=sv.p;if(q.every(Number.isFinite)){pl.x=q[0];pl.y=q[1];pl.z=q[2];pl.yaw=q[3];pl.pitch=q[4];let n=0;while(hit(pl.x,pl.y,pl.z)&&n++<60)pl.y+=1}}
   resetW();hb();
   view=0;panelOpen=false;for(const id of ['panel','cat','inv','wm','wc','start','qx','nj','nh'])$(id).hidden=true;
