@@ -185,11 +185,24 @@ wss.on('connection', (ws, req) => {
       room.chests.set(m.k, m.c);
       everyone(room, { t: 'c', k: m.k, c: m.c }, ws);
     } else if (m.t === 'p' && num(m.x) && num(m.y) && num(m.z) && num(m.r, 1e4) && num(m.q, 1e4)) {
-      everyone(room, { t: 'p', id: me.id, x: m.x, y: m.y, z: m.z, r: m.r, q: m.q, s: m.s ? 1 : 0, h: m.h | 0 }, ws);
+      everyone(room, { t: 'p', id: me.id, x: m.x, y: m.y, z: m.z, r: m.r, q: m.q, s: m.s ? 1 : 0, h: m.h | 0, a: Array.isArray(m.a) && m.a.length === 4 ? m.a.map(x => x | 0) : undefined }, ws);
     } else if (m.t === 'd' && me.host && num(m.d, 10)) {
       room.day = m.d; everyone(room, { t: 'd', d: m.d }, ws);
     } else if (m.t === 'sp' && me.host && Array.isArray(m.sp)) {
       room.sp = m.sp;
+    } else if (m.t === 'dr' && Array.isArray(m.a) && m.a.length <= 60) {
+      /* objetos que caen al suelo: se validan y se reenvían a los demás (o = quién los generó) */
+      const out = [];
+      for (const r of m.a) {
+        if (!r || typeof r.g !== 'string' || r.g.length > 40 || !int(r.i, 1, 1000) || !num(r.x) || !num(r.y) || !num(r.z)) continue;
+        out.push({ g: r.g, i: r.i, x: r.x, y: r.y, z: r.z, n: int(r.n, 1, 255) ? r.n : 1, m: int(r.m, 0, 1e6) ? r.m : 0,
+          vx: num(r.vx, 100) ? r.vx : 0, vy: num(r.vy, 100) ? r.vy : 0, vz: num(r.vz, 100) ? r.vz : 0, l: num(r.l, 1000) ? r.l : 300, th: r.th ? 1 : 0, o: me.id });
+      }
+      if (out.length) everyone(room, { t: 'dr', a: out }, ws);
+    } else if (m.t === 'dx' && typeof m.g === 'string' && m.g.length <= 40) {
+      everyone(room, { t: 'dx', g: m.g }, ws);
+    } else if (m.t === 'du' && typeof m.g === 'string' && m.g.length <= 40 && int(m.n, 1, 255)) {
+      everyone(room, { t: 'du', g: m.g, n: m.n }, ws);
     } else if (m.t === 'sl') {
       if (m.on) room.sleep.add(me.id); else room.sleep.delete(me.id);
       sleepCheck(room);
